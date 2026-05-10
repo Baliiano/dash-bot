@@ -65,6 +65,7 @@ app.use(passport.session());
 // Disponibilizar user nas views
 app.use((req, res, next) => {
   res.locals.user = req.user || null;
+  res.locals.page = '';
   next();
 });
 
