@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const Coupon = require('../../src/models/Coupon');
-const { criarCupom } = require('../../src/services/couponService');
+const Coupon = require('../src/models/Coupon');
+const { criarCupom } = require('../src/services/couponService');
 const { requireAuth } = require('../middleware/auth');
 
 router.use(requireAuth);

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const Config = require('../../src/models/Config');
+const Config = require('../src/models/Config');
 const { requireAuth } = require('../middleware/auth');
 
 router.use(requireAuth);

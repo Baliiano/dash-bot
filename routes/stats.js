@@ -8,7 +8,7 @@ const {
   horaDePico,
   produtosSemSaida,
   taxaProblemaEntrega,
-} = require('../../src/services/statsService');
+} = require('../src/services/statsService');
 const { requireAuth } = require('../middleware/auth');
 
 router.use(requireAuth);
@@ -38,8 +38,8 @@ router.get('/', async (req, res) => {
 router.get('/resumo', async (req, res) => {
   try {
     const guildId = req.user.guildId;
-    const Order = require('../../src/models/Order');
-    const Coupon = require('../../src/models/Coupon');
+    const Order = require('../src/models/Order');
+    const Coupon = require('../src/models/Coupon');
 
     const [hoje, semana, cartAbertos, cuponsAtivos] = await Promise.all([
       buscarEstatisticas(guildId, 'hoje'),
