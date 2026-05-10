@@ -94,7 +94,7 @@ app.get('/dashboard/config', requireAuth, (req, res) => res.render('config', { p
 app.get('/dashboard/products', requireAuth, (req, res) => res.render('products', { page: 'products' }));
 app.get('/dashboard/products/new', requireAuth, (req, res) => res.render('products-edit', { produto: null, page: 'products' }));
 app.get('/dashboard/products/:id/edit', requireAuth, async (req, res) => {
-  const Product = require('../src/models/Product');
+  const Product = require('./src/models/Product');
   const produto = await Product.findById(req.params.id).lean();
   if (!produto) return res.redirect('/dashboard/products');
   res.render('products-edit', { produto, page: 'products' });
