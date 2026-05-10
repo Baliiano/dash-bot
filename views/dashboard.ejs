@@ -1,0 +1,135 @@
+<h4 class="mb-4 fw-bold"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard</h4>
+
+<!-- Cards de resumo -->
+<div class="row g-3 mb-4" id="resumoCards">
+  <div class="col-6 col-lg-3">
+    <div class="card bg-dark border h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-cash-stack me-1"></i>Faturado hoje</div>
+        <div class="fs-4 fw-bold text-success" id="faturadoHoje">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card bg-dark border h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-bag-check me-1"></i>Pedidos semana</div>
+        <div class="fs-4 fw-bold text-info" id="pedidosSemana">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card bg-dark border h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-cart3 me-1"></i>Carrinhos abertos</div>
+        <div class="fs-4 fw-bold text-warning" id="cartAbertos">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card bg-dark border h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-ticket-perforated me-1"></i>Cupons ativos</div>
+        <div class="fs-4 fw-bold text-purple" id="cuponsAtivos">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gráfico + últimas vendas -->
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card bg-dark border">
+      <div class="card-header border-bottom d-flex align-items-center justify-content-between">
+        <span class="fw-semibold">Vendas — últimos 7 dias</span>
+        <select class="form-select form-select-sm w-auto bg-dark text-light border-secondary" id="periodoChart">
+          <option value="semana">7 dias</option>
+          <option value="mes">30 dias</option>
+          <option value="ano">Este ano</option>
+        </select>
+      </div>
+      <div class="card-body"><canvas id="chartVendas" height="100"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card bg-dark border h-100">
+      <div class="card-header border-bottom fw-semibold">🏆 Top 5 Clientes</div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush" id="topClientes">
+          <li class="list-group-item bg-dark text-muted text-center py-3 small">Carregando...</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script>
+let chartVendas;
+
+async function carregarResumo() {
+  try {
+    const r = await api('GET', '/api/stats/resumo');
+    document.getElementById('faturadoHoje').textContent =
+      r.faturadoHoje.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    document.getElementById('pedidosSemana').textContent = r.pedidosSemana;
+    document.getElementById('cartAbertos').textContent = r.cartAbertos;
+    document.getElementById('cuponsAtivos').textContent = r.cuponsAtivos;
+  } catch (e) { console.error(e); }
+}
+
+async function carregarStats(periodo = 'semana') {
+  try {
+    const r = await api('GET', `/api/stats?periodo=${periodo}`);
+
+    // Gráfico
+    const graficoData = r.stats.grafico
+      ? r.stats.grafico.split('\n').map(l => {
+          const m = l.match(/`(\d{2}\/\d{2})`.*\*\*(\d+)\*\*/);
+          return m ? { label: m[1], count: parseInt(m[2]) } : null;
+        }).filter(Boolean)
+      : [];
+
+    if (chartVendas) chartVendas.destroy();
+    chartVendas = new Chart(document.getElementById('chartVendas'), {
+      type: 'line',
+      data: {
+        labels: graficoData.map(d => d.label),
+        datasets: [{
+          label: 'Vendas',
+          data: graficoData.map(d => d.count),
+          borderColor: '#6366f1',
+          backgroundColor: 'rgba(99,102,241,0.1)',
+          tension: 0.4,
+          fill: true,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { color: '#9ca3af' }, grid: { color: '#374151' } },
+                  x: { ticks: { color: '#9ca3af' }, grid: { color: '#374151' } } },
+      },
+    });
+
+    // Top 5
+    const ul = document.getElementById('topClientes');
+    if (r.top5?.length) {
+      ul.innerHTML = r.top5.map((c, i) =>
+        `<li class="list-group-item bg-dark border-secondary d-flex justify-content-between align-items-center">
+          <span class="text-muted me-2">${i+1}.</span>
+          <span class="flex-grow-1 text-truncate small"><code>${c._id}</code></span>
+          <span class="badge bg-success">${c.totalSpent.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</span>
+        </li>`
+      ).join('');
+    } else {
+      ul.innerHTML = '<li class="list-group-item bg-dark text-muted text-center small">Sem dados</li>';
+    }
+  } catch(e) { console.error(e); }
+}
+
+document.getElementById('periodoChart')?.addEventListener('change', (e) => carregarStats(e.target.value));
+
+carregarResumo();
+carregarStats();
+</script>

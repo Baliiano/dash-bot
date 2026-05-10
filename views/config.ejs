@@ -1,0 +1,178 @@
+<h4 class="mb-4 fw-bold"><i class="bi bi-gear me-2 text-secondary"></i>Configurações do Bot</h4>
+
+<form id="formConfig">
+  <div class="accordion" id="accordionConfig">
+
+    <!-- Cargos -->
+    <div class="accordion-item bg-dark border mb-2">
+      <h2 class="accordion-header">
+        <button class="accordion-button bg-dark text-light" type="button" data-bs-toggle="collapse" data-bs-target="#secCargos">
+          🔐 Cargos do Discord
+        </button>
+      </h2>
+      <div id="secCargos" class="accordion-collapse collapse show">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small text-muted">ID do Cargo Admin</label>
+              <input type="text" class="form-control bg-dark text-light border-secondary" name="adminRoleId" placeholder="123456789">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small text-muted">ID do Cargo Staff</label>
+              <input type="text" class="form-control bg-dark text-light border-secondary" name="staffRoleId" placeholder="123456789">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small text-muted">ID do Cargo Cliente</label>
+              <input type="text" class="form-control bg-dark text-light border-secondary" name="clientRoleId" placeholder="123456789">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagamentos -->
+    <div class="accordion-item bg-dark border mb-2">
+      <h2 class="accordion-header">
+        <button class="accordion-button bg-dark text-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#secPagamentos">
+          💳 Mercado Pago
+        </button>
+      </h2>
+      <div id="secPagamentos" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <label class="form-label small text-muted">Access Token</label>
+          <input type="password" class="form-control bg-dark text-light border-secondary" name="mercadoPagoToken" placeholder="APP_USR-...">
+          <div class="form-text text-muted">Token de produção do Mercado Pago. Mantido criptografado no banco.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Canais -->
+    <div class="accordion-item bg-dark border mb-2">
+      <h2 class="accordion-header">
+        <button class="accordion-button bg-dark text-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#secCanais">
+          💬 Canais e Categorias
+        </button>
+      </h2>
+      <div id="secCanais" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label small text-muted">ID Categoria Carrinhos</label><input type="text" class="form-control bg-dark text-light border-secondary" name="cartCategoryId"></div>
+            <div class="col-md-6"><label class="form-label small text-muted">ID Categoria Recuperação</label><input type="text" class="form-control bg-dark text-light border-secondary" name="recoveryCategoryId"></div>
+            <div class="col-md-6"><label class="form-label small text-muted">ID Categoria Dúvidas</label><input type="text" class="form-control bg-dark text-light border-secondary" name="doubtsCategoryId"></div>
+            <div class="col-md-6"><label class="form-label small text-muted">ID Canal Log Compras</label><input type="text" class="form-control bg-dark text-light border-secondary" name="logCartChannelId"></div>
+            <div class="col-md-6"><label class="form-label small text-muted">ID Canal Log Tickets</label><input type="text" class="form-control bg-dark text-light border-secondary" name="logTicketChannelId"></div>
+            <div class="col-md-6"><label class="form-label small text-muted">ID Canal Feed de Vendas</label><input type="text" class="form-control bg-dark text-light border-secondary" name="salesFeedChannelId"></div>
+            <div class="col-md-6"><label class="form-label small text-muted">ID Canal Boas-Vindas</label><input type="text" class="form-control bg-dark text-light border-secondary" name="welcomeChannelId"></div>
+            <div class="col-md-6"><label class="form-label small text-muted">ID Canal da Loja</label><input type="text" class="form-control bg-dark text-light border-secondary" name="storeChannelId"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tickets -->
+    <div class="accordion-item bg-dark border mb-2">
+      <h2 class="accordion-header">
+        <button class="accordion-button bg-dark text-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#secTickets">
+          🎟️ Tickets
+        </button>
+      </h2>
+      <div id="secTickets" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small text-muted">IDs das Categorias de Tickets (separados por vírgula)</label>
+              <input type="text" class="form-control bg-dark text-light border-secondary" name="ticketCategoryIds" placeholder="id1,id2,id3">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small text-muted">Auto-fechar após (horas)</label>
+              <input type="number" class="form-control bg-dark text-light border-secondary" name="ticketAutoCloseHours" min="1" max="168">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small text-muted">Canal Log Pós-Ticket</label>
+              <input type="text" class="form-control bg-dark text-light border-secondary" name="postTicketLogChannelId">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loja -->
+    <div class="accordion-item bg-dark border mb-2">
+      <h2 class="accordion-header">
+        <button class="accordion-button bg-dark text-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#secLoja">
+          🏪 Aparência da Loja
+        </button>
+      </h2>
+      <div id="secLoja" class="accordion-collapse collapse">
+        <div class="accordion-body">
+          <div class="row g-3 align-items-center">
+            <div class="col-md-8">
+              <label class="form-label small text-muted">URL do Ícone da Loja (thumbnail nos embeds)</label>
+              <input type="url" class="form-control bg-dark text-light border-secondary" name="storeIconUrl" placeholder="https://...">
+            </div>
+            <div class="col-md-4 text-center">
+              <img id="previewIcon" src="" class="rounded-circle border" width="64" height="64" style="display:none">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- accordion -->
+
+  <div class="mt-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-floppy me-1"></i>Salvar Configurações
+    </button>
+    <button type="button" class="btn btn-outline-secondary" onclick="carregarConfig()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Recarregar
+    </button>
+  </div>
+</form>
+
+<script>
+async function carregarConfig() {
+  try {
+    const cfg = await api('GET', '/api/config');
+    const form = document.getElementById('formConfig');
+    for (const [key, val] of Object.entries(cfg)) {
+      const el = form.elements[key];
+      if (!el) continue;
+      if (key === 'ticketCategoryIds') {
+        el.value = Array.isArray(val) ? val.join(',') : (val || '');
+      } else {
+        el.value = val ?? '';
+      }
+    }
+    // Preview do ícone
+    if (cfg.storeIconUrl) {
+      const img = document.getElementById('previewIcon');
+      img.src = cfg.storeIconUrl;
+      img.style.display = 'inline';
+    }
+  } catch(e) { toast('Erro ao carregar configurações.', 'danger'); }
+}
+
+document.getElementById('formConfig').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form));
+  // Converter ticketCategoryIds para array
+  if (data.ticketCategoryIds) {
+    data.ticketCategoryIds = data.ticketCategoryIds.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  try {
+    await api('PUT', '/api/config', data);
+    toast('✅ Configurações salvas!');
+  } catch(err) { toast('Erro: ' + err.message, 'danger'); }
+});
+
+// Preview do ícone ao digitar URL
+document.querySelector('[name="storeIconUrl"]')?.addEventListener('input', (e) => {
+  const img = document.getElementById('previewIcon');
+  img.src = e.target.value;
+  img.style.display = e.target.value ? 'inline' : 'none';
+});
+
+carregarConfig();
+</script>

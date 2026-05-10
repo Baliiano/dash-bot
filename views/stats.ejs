@@ -1,0 +1,132 @@
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-bar-chart-line me-2 text-success"></i>Analytics</h4>
+  <select class="form-select form-select-sm w-auto bg-dark text-light border-secondary" id="selectPeriodo" onchange="carregarStats()">
+    <option value="hoje">Hoje</option>
+    <option value="semana">Últimos 7 dias</option>
+    <option value="mes" selected>Este mês</option>
+    <option value="ano">Este ano</option>
+    <option value="total">Todo período</option>
+  </select>
+</div>
+
+<!-- Cards -->
+<div class="row g-3 mb-4" id="statsCards">
+  <div class="col-6 col-lg-3"><div class="card bg-dark border h-100"><div class="card-body"><div class="text-muted small">💰 Faturado</div><div class="fs-4 fw-bold text-success" id="sFaturado">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card bg-dark border h-100"><div class="card-body"><div class="text-muted small">📦 Pedidos</div><div class="fs-4 fw-bold text-info" id="sPedidos">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card bg-dark border h-100"><div class="card-body"><div class="text-muted small">📈 Conversão</div><div class="fs-4 fw-bold text-primary" id="sConversao">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card bg-dark border h-100"><div class="card-body"><div class="text-muted small">📉 Abandono</div><div class="fs-4 fw-bold text-warning" id="sAbandono">—</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Gráfico -->
+  <div class="col-lg-8">
+    <div class="card bg-dark border">
+      <div class="card-header border-secondary fw-semibold">Vendas por dia</div>
+      <div class="card-body"><canvas id="chartStats" height="100"></canvas></div>
+    </div>
+  </div>
+  <!-- Funil -->
+  <div class="col-lg-4">
+    <div class="card bg-dark border h-100">
+      <div class="card-header border-secondary fw-semibold">🔄 Funil</div>
+      <div class="card-body" id="funilBody"><div class="text-muted small">Carregando...</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Top 5 clientes -->
+  <div class="col-lg-5">
+    <div class="card bg-dark border">
+      <div class="card-header border-secondary fw-semibold">👑 Top 5 Clientes (LTV)</div>
+      <div class="card-body p-0">
+        <table class="table table-dark table-sm mb-0">
+          <thead><tr><th>#</th><th>UserID</th><th class="text-end">Total</th><th class="text-center">Compras</th></tr></thead>
+          <tbody id="topClientesTabela"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- Hora de pico -->
+  <div class="col-lg-3">
+    <div class="card bg-dark border">
+      <div class="card-header border-secondary fw-semibold">🕒 Hora de Pico</div>
+      <div class="card-body p-0" id="horasBody"></div>
+    </div>
+  </div>
+  <!-- Produtos sem saída -->
+  <div class="col-lg-4">
+    <div class="card bg-dark border">
+      <div class="card-header border-secondary fw-semibold">🐌 Sem Saída (30d+)</div>
+      <div class="card-body p-0" id="semSaidaBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script>
+let chartStats;
+
+async function carregarStats() {
+  const periodo = document.getElementById('selectPeriodo').value;
+  try {
+    const r = await api('GET', `/api/stats?periodo=${periodo}`);
+
+    // Cards
+    document.getElementById('sFaturado').textContent = r.stats.totalFaturado.toLocaleString('pt-BR', {style:'currency',currency:'BRL'});
+    document.getElementById('sPedidos').textContent = r.stats.numeroPedidos;
+    document.getElementById('sConversao').textContent = r.funil ? r.funil.conversao.toFixed(1) + '%' : '—';
+    document.getElementById('sAbandono').textContent = r.funil ? r.funil.abandono.toFixed(1) + '%' : '—';
+
+    // Gráfico
+    const graficoData = r.stats.grafico
+      ? r.stats.grafico.split('\n').map(l => {
+          const m = l.match(/`(\d{2}\/\d{2})`.*\*\*(\d+)\*\*/);
+          return m ? { label: m[1], count: parseInt(m[2]) } : null;
+        }).filter(Boolean)
+      : [];
+    if (chartStats) chartStats.destroy();
+    chartStats = new Chart(document.getElementById('chartStats'), {
+      type: 'bar',
+      data: {
+        labels: graficoData.map(d => d.label),
+        datasets: [{ label: 'Vendas', data: graficoData.map(d => d.count), backgroundColor: 'rgba(99,102,241,0.7)', borderRadius: 4 }],
+      },
+      options: { responsive: true, plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { color: '#9ca3af' }, grid: { color: '#374151' } },
+                  x: { ticks: { color: '#9ca3af' }, grid: { display: false } } } },
+    });
+
+    // Funil
+    if (r.funil) {
+      document.getElementById('funilBody').innerHTML = `
+        <div class="p-3 small">
+          <div class="d-flex justify-content-between mb-2"><span class="text-muted">🛒 Carrinhos criados</span><strong>${r.funil.criados}</strong></div>
+          <div class="d-flex justify-content-between mb-2"><span class="text-muted">💳 PIX gerado</span><strong>${r.funil.comPix}</strong></div>
+          <div class="d-flex justify-content-between mb-3"><span class="text-muted">✅ Pagamentos</span><strong class="text-success">${r.funil.aprovados}</strong></div>
+          <div class="progress mb-1" style="height:6px"><div class="progress-bar bg-success" style="width:${r.funil.conversao.toFixed(0)}%"></div></div>
+          <div class="text-muted" style="font-size:11px">${r.funil.conversao.toFixed(1)}% conversão</div>
+          ${r.funil.aquisicao?.length ? '<hr class="border-secondary"><div class="text-muted mb-1">Por origem:</div>' + r.funil.aquisicao.map(a => `<div class="d-flex justify-content-between"><span class="text-muted">${a._id||'outro'}</span><span>${a.count}</span></div>`).join('') : ''}
+        </div>`;
+    }
+
+    // Top 5
+    document.getElementById('topClientesTabela').innerHTML = r.top5?.length
+      ? r.top5.map((c, i) => `<tr><td class="text-muted">${i+1}</td><td><code class="small">${c._id.slice(-8)}</code></td><td class="text-end text-success">${c.totalSpent.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td><td class="text-center text-muted">${c.compras}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="text-center text-muted py-3">Sem dados</td></tr>';
+
+    // Horas de pico
+    document.getElementById('horasBody').innerHTML = r.horas?.length
+      ? `<ul class="list-group list-group-flush">${r.horas.slice(0,8).map(h => `<li class="list-group-item bg-dark border-secondary d-flex justify-content-between small"><span>🕐 ${h._id}h</span><span class="badge bg-primary">${h.count}</span></li>`).join('')}</ul>`
+      : '<div class="text-muted small p-3 text-center">Sem dados</div>';
+
+    // Sem saída
+    document.getElementById('semSaidaBody').innerHTML = r.semSaida?.length
+      ? `<ul class="list-group list-group-flush">${r.semSaida.slice(0,8).map(p => `<li class="list-group-item bg-dark border-secondary small"><div class="text-danger fw-semibold">${p.name}</div><div class="text-muted">${p.price.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</div></li>`).join('')}</ul>`
+      : '<div class="text-success small p-3 text-center">✅ Todos vendendo!</div>';
+
+  } catch(e) { toast('Erro ao carregar analytics: ' + e.message, 'danger'); }
+}
+
+carregarStats();
+</script>

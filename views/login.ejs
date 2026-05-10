@@ -1,0 +1,37 @@
+<% layout = false %>
+<!DOCTYPE html>
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login — Baliz Store Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="d-flex align-items-center justify-content-center vh-100 bg-black">
+  <div class="text-center" style="max-width:360px;width:100%">
+    <div class="mb-4">
+      <div class="display-1 mb-2">🏪</div>
+      <h1 class="h3 fw-bold text-white">Baliz Store</h1>
+      <p class="text-muted">Dashboard de Administração</p>
+    </div>
+
+    <% if (locals.query && query.erro) { %>
+    <div class="alert alert-danger mb-3">
+      <i class="bi bi-exclamation-triangle me-2"></i>Acesso negado. Você não tem permissão de admin.
+    </div>
+    <% } %>
+
+    <a href="/auth/discord" class="btn btn-primary btn-lg w-100 d-flex align-items-center justify-content-center gap-2">
+      <svg width="20" height="20" viewBox="0 0 71 55" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M60.1 4.9A58.5 58.5 0 0 0 45.6.7a40.8 40.8 0 0 0-1.8 3.7 54.2 54.2 0 0 0-16.2 0A39 39 0 0 0 25.8.7 58.4 58.4 0 0 0 11.2 5C1.6 19.2-1 33.1.3 46.8A58.9 58.9 0 0 0 18.2 55a44.7 44.7 0 0 0 3.8-6.2 38.4 38.4 0 0 1-6-2.9l1.4-1.1a42 42 0 0 0 35.8 0l1.5 1.1a38.3 38.3 0 0 1-6 2.9 44.4 44.4 0 0 0 3.8 6.2A58.7 58.7 0 0 0 70.7 46.8C72.3 30.9 68 17.1 60.1 4.9ZM23.7 38.3c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.1 6.4-7.1c3.5 0 6.4 3.2 6.3 7.1 0 3.9-2.8 7.1-6.3 7.1Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.1s2.8-7.1 6.4-7.1c3.5 0 6.4 3.2 6.3 7.1 0 3.9-2.8 7.1-6.3 7.1Z" fill="currentColor"/>
+      </svg>
+      Entrar com Discord
+    </a>
+    <p class="text-muted mt-3 small">
+      <i class="bi bi-shield-lock me-1"></i>Apenas admins do servidor têm acesso.
+    </p>
+  </div>
+</body>
+</html>

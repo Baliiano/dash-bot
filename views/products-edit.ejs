@@ -1,0 +1,108 @@
+<div class="d-flex align-items-center gap-2 mb-4">
+  <a href="/dashboard/products" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i></a>
+  <h4 class="fw-bold mb-0"><i class="bi bi-box-seam me-2 text-info"></i>
+    <%= produto ? 'Editar Produto' : 'Novo Produto' %>
+  </h4>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card bg-dark border">
+      <div class="card-body">
+        <form id="formProduto">
+          <div class="mb-3">
+            <label class="form-label">Nome do Produto</label>
+            <input type="text" class="form-control bg-black text-light border-secondary" name="name"
+              value="<%= produto?.name || '' %>" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Descrição</label>
+            <textarea class="form-control bg-black text-light border-secondary" name="description"
+              rows="5" required><%= produto?.description || '' %></textarea>
+            <div class="form-text text-muted">Use - no início de linhas para criar bullet points nos embeds.</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label">Preço (R$)</label>
+              <input type="number" step="0.01" min="0.01" class="form-control bg-black text-light border-secondary"
+                name="price" value="<%= produto?.price || '' %>" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">ID Cargo Discord (opcional)</label>
+              <input type="text" class="form-control bg-black text-light border-secondary"
+                name="roleId" value="<%= produto?.roleId || '' %>" placeholder="ID do cargo">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Exibir avaliações</label>
+              <select class="form-select bg-black text-light border-secondary" name="showRatings">
+                <option value="false" <%= !produto?.showRatings ? 'selected' : '' %>>Não</option>
+                <option value="true" <%= produto?.showRatings ? 'selected' : '' %>>Sim</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">URL da Imagem</label>
+            <div class="input-group">
+              <input type="url" class="form-control bg-black text-light border-secondary" name="imageUrl"
+                value="<%= produto?.imageUrl || '' %>" placeholder="https://i.imgur.com/..."
+                oninput="document.getElementById('imgPreview').src=this.value||''">
+              <span class="input-group-text bg-secondary border-secondary">
+                <i class="bi bi-image"></i>
+              </span>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-floppy me-1"></i>Salvar Produto
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card bg-dark border mb-3">
+      <div class="card-header border-secondary fw-semibold small">Preview da imagem</div>
+      <div class="card-body text-center">
+        <img id="imgPreview" src="<%= produto?.imageUrl || '' %>" class="img-fluid rounded"
+          style="max-height:200px;display:<%= produto?.imageUrl ? 'block' : 'none' %>;margin:auto"
+          onerror="this.style.display='none'" onload="this.style.display='block'">
+        <div class="text-muted small mt-2">Cole uma URL de imagem ao lado.</div>
+      </div>
+    </div>
+    <% if (produto) { %>
+    <div class="card bg-dark border">
+      <div class="card-header border-secondary fw-semibold small">Informações</div>
+      <div class="card-body small text-muted">
+        <div>📦 Estoque: <strong class="text-light"><%= typeof produto.stockCount !== 'undefined' ? produto.stockCount : '—' %></strong></div>
+        <div>🔥 Vendas: <strong class="text-light"><%= produto.totalSold || 0 %></strong></div>
+        <div>👀 Views: <strong class="text-light"><%= produto.views || 0 %></strong></div>
+        <div>⭐ Rating: <strong class="text-light"><%= produto.averageRating?.toFixed(1) || '—' %></strong></div>
+        <div class="mt-2">
+          <a href="/dashboard/products" class="btn btn-outline-info btn-sm w-100">
+            <i class="bi bi-box me-1"></i>Gerenciar Estoque
+          </a>
+        </div>
+      </div>
+    </div>
+    <% } %>
+  </div>
+</div>
+
+<script>
+const produtoId = '<%= produto?._id || "" %>';
+
+document.getElementById('formProduto').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  try {
+    if (produtoId) {
+      await api('PUT', `/api/products/${produtoId}`, data);
+      toast('✅ Produto salvo!');
+    } else {
+      const r = await api('POST', '/api/products', data);
+      toast('✅ Produto criado!');
+      setTimeout(() => window.location.href = `/dashboard/products/${r._id}/edit`, 800);
+    }
+  } catch(err) { toast(err.message, 'danger'); }
+});
+</script>

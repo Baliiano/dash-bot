@@ -1,0 +1,96 @@
+<h4 class="mb-4 fw-bold"><i class="bi bi-headset me-2 text-primary"></i>Tickets</h4>
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+  <select class="form-select form-select-sm w-auto bg-dark text-light border-secondary" id="filtroStatus" onchange="carregarTickets()">
+    <option value="open">Abertos</option>
+    <option value="closed">Fechados</option>
+    <option value="">Todos</option>
+  </select>
+  <select class="form-select form-select-sm w-auto bg-dark text-light border-secondary" id="filtroCategoria" onchange="carregarTickets()">
+    <option value="">Todas as categorias</option>
+    <option value="suporte">Suporte</option>
+    <option value="compra">Compra</option>
+    <option value="parceria">Parceria</option>
+  </select>
+</div>
+
+<div class="card bg-dark border">
+  <div class="card-body p-0">
+    <table class="table table-dark table-hover mb-0 align-middle">
+      <thead class="border-bottom">
+        <tr>
+          <th>ID</th>
+          <th>Usuário</th>
+          <th class="text-center">Categoria</th>
+          <th class="text-center">Status</th>
+          <th class="text-center">Criado</th>
+          <th class="text-center">Última atividade</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="ticketsTabela">
+        <tr><td colspan="7" class="text-center text-muted py-4">Carregando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer border-secondary d-flex justify-content-between align-items-center" id="paginacao" style="display:none!important"></div>
+</div>
+
+<script>
+let paginaAtual = 1;
+
+async function carregarTickets(pg = 1) {
+  paginaAtual = pg;
+  const status = document.getElementById('filtroStatus').value;
+  const cat = document.getElementById('filtroCategoria').value;
+  let q = `?page=${pg}&limit=20`;
+  if (status) q += `&status=${status}`;
+  if (cat) q += `&category=${cat}`;
+  try {
+    const r = await api('GET', `/api/tickets${q}`);
+    const tbody = document.getElementById('ticketsTabela');
+    if (!r.tickets.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Nenhum ticket encontrado.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = r.tickets.map(t => {
+      const ult = t.staffLastReplyAt || t.lastClientMessageAt || t.createdAt;
+      return `<tr>
+        <td><code class="small">${t.ticketId?.slice(0,8).toUpperCase()}</code></td>
+        <td><code class="small">${t.userId}</code></td>
+        <td class="text-center"><span class="badge bg-secondary">${t.category}</span></td>
+        <td class="text-center"><span class="badge ${t.status==='open'?'bg-success':'bg-secondary'}">${t.status}</span></td>
+        <td class="text-center text-muted small">${new Date(t.createdAt).toLocaleDateString('pt-BR')}</td>
+        <td class="text-center text-muted small">${ult ? new Date(ult).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—'}</td>
+        <td class="text-end">
+          ${t.status === 'open'
+            ? `<button class="btn btn-outline-danger btn-sm" onclick="fecharTicket('${t.ticketId}')">Fechar</button>`
+            : (t.transcriptPath ? `<a href="/api/tickets/${t.ticketId}/transcript" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-text"></i></a>` : '')}
+        </td>
+      </tr>`;
+    }).join('');
+
+    // Paginação
+    const pag = document.getElementById('paginacao');
+    pag.style.display = r.pages > 1 ? 'flex' : 'none';
+    pag.innerHTML = `<span class="text-muted small">${r.total} tickets</span>
+      <div class="d-flex gap-1">
+        ${pg > 1 ? `<button class="btn btn-outline-secondary btn-sm" onclick="carregarTickets(${pg-1})">‹</button>` : ''}
+        <span class="btn btn-secondary btn-sm disabled">${pg}/${r.pages}</span>
+        ${pg < r.pages ? `<button class="btn btn-outline-secondary btn-sm" onclick="carregarTickets(${pg+1})">›</button>` : ''}
+      </div>`;
+  } catch(e) { toast('Erro: ' + e.message, 'danger'); }
+}
+
+async function fecharTicket(id) {
+  const motivo = prompt('Motivo do fechamento (opcional):') ?? 'fechado-via-dashboard';
+  if (motivo === null) return;
+  try {
+    await api('POST', `/api/tickets/${id}/close`, { motivo });
+    toast('Ticket fechado.', 'warning');
+    carregarTickets(paginaAtual);
+  } catch(e) { toast(e.message, 'danger'); }
+}
+
+carregarTickets();
+</script>

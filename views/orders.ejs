@@ -1,0 +1,81 @@
+<h4 class="mb-4 fw-bold"><i class="bi bi-receipt me-2 text-secondary"></i>Pedidos</h4>
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+  <select class="form-select form-select-sm w-auto bg-dark text-light border-secondary" id="filtroStatus" onchange="carregarPedidos()">
+    <option value="">Todos os status</option>
+    <option value="approved">Aprovados</option>
+    <option value="pending">Pendentes</option>
+    <option value="cancelled">Cancelados</option>
+  </select>
+  <select class="form-select form-select-sm w-auto bg-dark text-light border-secondary" id="filtroEntregue" onchange="carregarPedidos()">
+    <option value="">Todos</option>
+    <option value="1">Entregues</option>
+    <option value="0">Não entregues</option>
+  </select>
+</div>
+
+<div class="card bg-dark border">
+  <div class="card-body p-0">
+    <table class="table table-dark table-hover mb-0 align-middle small">
+      <thead class="border-bottom">
+        <tr>
+          <th>Pedido</th>
+          <th>Usuário</th>
+          <th>Produto</th>
+          <th class="text-center">Valor</th>
+          <th class="text-center">Status</th>
+          <th class="text-center">Entregue</th>
+          <th class="text-center">Origem</th>
+          <th class="text-center">Data</th>
+        </tr>
+      </thead>
+      <tbody id="pedidosTabela">
+        <tr><td colspan="8" class="text-center text-muted py-4">Carregando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer border-secondary" id="paginacaoPedidos"></div>
+</div>
+
+<script>
+let pg = 1;
+
+async function carregarPedidos(p = 1) {
+  pg = p;
+  const status = document.getElementById('filtroStatus').value;
+  const entregue = document.getElementById('filtroEntregue').value;
+  let q = `?page=${p}&limit=25`;
+  if (status) q += `&status=${status}`;
+  if (entregue) q += `&delivered=${entregue}`;
+  try {
+    const r = await api('GET', `/api/orders${q}`);
+    const tbody = document.getElementById('pedidosTabela');
+    if (!r.orders.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Nenhum pedido.</td></tr>';
+      return;
+    }
+    const statusBadge = { approved: 'bg-success', pending: 'bg-warning text-dark', cancelled: 'bg-danger', rejected: 'bg-secondary' };
+    tbody.innerHTML = r.orders.map(o => `<tr>
+      <td><code class="small">${o.orderId?.slice(0,8).toUpperCase()}</code></td>
+      <td><code class="small">${o.userId}</code></td>
+      <td class="text-truncate" style="max-width:150px">${o.productName}</td>
+      <td class="text-center text-success">${o.finalPrice?.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td>
+      <td class="text-center"><span class="badge ${statusBadge[o.paymentStatus]||'bg-secondary'}">${o.paymentStatus}</span></td>
+      <td class="text-center">${o.delivered ? '<i class="bi bi-check-circle text-success"></i>' : '<i class="bi bi-x-circle text-muted"></i>'}</td>
+      <td class="text-center text-muted">${o.acquisitionFlow || '—'}</td>
+      <td class="text-center text-muted">${new Date(o.createdAt).toLocaleDateString('pt-BR')}</td>
+    </tr>`).join('');
+
+    const pag = document.getElementById('paginacaoPedidos');
+    pag.innerHTML = r.pages > 1 ? `<div class="d-flex justify-content-between align-items-center">
+      <span class="text-muted small">${r.total} pedidos</span>
+      <div class="d-flex gap-1">
+        ${p>1?`<button class="btn btn-outline-secondary btn-sm" onclick="carregarPedidos(${p-1})">‹</button>`:''}
+        <span class="btn btn-secondary btn-sm disabled">${p}/${r.pages}</span>
+        ${p<r.pages?`<button class="btn btn-outline-secondary btn-sm" onclick="carregarPedidos(${p+1})">›</button>`:''}
+      </div></div>` : '';
+  } catch(e) { toast('Erro: ' + e.message, 'danger'); }
+}
+
+carregarPedidos();
+</script>

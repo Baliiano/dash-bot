@@ -1,0 +1,144 @@
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-ticket-perforated me-2 text-warning"></i>Cupons</h4>
+  <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarCupom">
+    <i class="bi bi-plus-lg me-1"></i>Novo Cupom
+  </button>
+</div>
+
+<div class="card bg-dark border">
+  <div class="card-header border-secondary d-flex gap-2 align-items-center">
+    <span class="small text-muted">Filtrar:</span>
+    <select class="form-select form-select-sm w-auto bg-dark text-light border-secondary" id="filtroAtivo" onchange="carregarCupons()">
+      <option value="">Todos</option>
+      <option value="1">Ativos</option>
+      <option value="0">Inativos</option>
+    </select>
+  </div>
+  <div class="card-body p-0">
+    <table class="table table-dark table-hover mb-0 align-middle">
+      <thead class="border-bottom">
+        <tr>
+          <th>Código</th>
+          <th class="text-center">Tipo</th>
+          <th class="text-center">Valor</th>
+          <th class="text-center">Usos</th>
+          <th class="text-center">Validade</th>
+          <th class="text-center">Status</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="cuponsTabela">
+        <tr><td colspan="7" class="text-center text-muted py-4">Carregando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal criar cupom -->
+<div class="modal fade" id="modalCriarCupom" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark border">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title">🎟️ Criar Cupom</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formCupom">
+          <div class="mb-3">
+            <label class="form-label small">Código</label>
+            <input type="text" class="form-control bg-black text-light border-secondary" name="code" required placeholder="PROMO2024" style="text-transform:uppercase">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small">Tipo</label>
+              <select class="form-select bg-black text-light border-secondary" name="type">
+                <option value="percent">Porcentagem (%)</option>
+                <option value="fixed">Valor fixo (R$)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Valor</label>
+              <input type="number" step="0.01" min="0.01" class="form-control bg-black text-light border-secondary" name="value" required placeholder="10">
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small">Validade (opcional)</label>
+              <input type="datetime-local" class="form-control bg-black text-light border-secondary" name="expiresAt">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Limite de usos (0 = ilimitado)</label>
+              <input type="number" min="0" class="form-control bg-black text-light border-secondary" name="maxUses" placeholder="0">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-success w-100">Criar Cupom</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function carregarCupons() {
+  const ativo = document.getElementById('filtroAtivo').value;
+  try {
+    const lista = await api('GET', `/api/coupons${ativo ? '?active=' + ativo : ''}`);
+    const tbody = document.getElementById('cuponsTabela');
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Nenhum cupom encontrado.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = lista.map(c => {
+      const expirado = c.expiresAt && new Date(c.expiresAt) < new Date();
+      const usos = `${c.usedCount}/${c.maxUses ?? '∞'}`;
+      const val = c.type === 'percent' ? `${c.value}%` : `R$ ${c.value.toFixed(2)}`;
+      const validade = c.expiresAt
+        ? `<span class="${expirado ? 'text-danger' : 'text-muted'}">${new Date(c.expiresAt).toLocaleDateString('pt-BR')}</span>`
+        : '<span class="text-muted">Sem validade</span>';
+      return `<tr>
+        <td><code class="text-warning">${c.code}</code></td>
+        <td class="text-center"><span class="badge ${c.type==='percent'?'bg-primary':'bg-secondary'}">${c.type}</span></td>
+        <td class="text-center text-success fw-semibold">${val}</td>
+        <td class="text-center text-muted">${usos}</td>
+        <td class="text-center">${validade}</td>
+        <td class="text-center">
+          <div class="form-check form-switch d-inline-block">
+            <input class="form-check-input" type="checkbox" ${c.active ? 'checked' : ''}
+              onchange="toggleCupom('${c._id}', this.checked)">
+          </div>
+        </td>
+        <td class="text-end">
+          <button class="btn btn-outline-danger btn-sm" onclick="deletarCupom('${c._id}')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e) { toast('Erro ao carregar cupons: ' + e.message, 'danger'); }
+}
+
+async function toggleCupom(id, ativo) {
+  try { await api('PATCH', `/api/coupons/${id}`, { active: ativo }); }
+  catch(e) { toast(e.message, 'danger'); carregarCupons(); }
+}
+
+async function deletarCupom(id) {
+  if (!confirm('Deletar este cupom?')) return;
+  try { await api('DELETE', `/api/coupons/${id}`); toast('Cupom deletado.', 'warning'); carregarCupons(); }
+  catch(e) { toast(e.message, 'danger'); }
+}
+
+document.getElementById('formCupom').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  if (!data.maxUses || data.maxUses === '0') data.maxUses = null;
+  if (!data.expiresAt) data.expiresAt = null;
+  try {
+    await api('POST', '/api/coupons', data);
+    toast('✅ Cupom criado!');
+    bootstrap.Modal.getInstance(document.getElementById('modalCriarCupom')).hide();
+    e.target.reset();
+    carregarCupons();
+  } catch(err) { toast(err.message, 'danger'); }
+});
+
+carregarCupons();
+</script>

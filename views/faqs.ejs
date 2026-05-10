@@ -1,0 +1,154 @@
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-question-circle me-2 text-info"></i>FAQs</h4>
+  <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaFaq">
+    <i class="bi bi-plus-lg me-1"></i>Nova FAQ
+  </button>
+</div>
+
+<p class="text-muted small mb-3"><i class="bi bi-arrows-move me-1"></i>Arraste para reordenar.</p>
+
+<div id="faqLista" class="list-group">
+  <div class="text-center text-muted py-4">Carregando...</div>
+</div>
+
+<!-- Modal nova FAQ -->
+<div class="modal fade" id="modalNovaFaq" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark border">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title">❓ Nova FAQ</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formNovaFaq">
+          <div class="mb-3">
+            <label class="form-label small">Pergunta (label curto no dropdown)</label>
+            <input type="text" class="form-control bg-black text-light border-secondary" name="question" required placeholder="Como funciona a entrega?">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small">Resposta completa</label>
+            <textarea class="form-control bg-black text-light border-secondary" name="answer" rows="5" required placeholder="A entrega é feita automaticamente..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-success w-100">Criar FAQ</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal editar FAQ -->
+<div class="modal fade" id="modalEditFaq" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark border">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title">✏️ Editar FAQ</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formEditFaq">
+          <input type="hidden" name="id">
+          <div class="mb-3">
+            <label class="form-label small">Pergunta</label>
+            <input type="text" class="form-control bg-black text-light border-secondary" name="question" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small">Resposta</label>
+            <textarea class="form-control bg-black text-light border-secondary" name="answer" rows="5" required></textarea>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="active" id="faqAtiva">
+            <label class="form-check-label small" for="faqAtiva">FAQ ativa</label>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Salvar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+let faqs = [];
+
+async function carregarFaqs() {
+  try {
+    faqs = await api('GET', '/api/faqs');
+    renderFaqs();
+  } catch(e) { toast('Erro ao carregar FAQs: ' + e.message, 'danger'); }
+}
+
+function renderFaqs() {
+  const div = document.getElementById('faqLista');
+  if (!faqs.length) {
+    div.innerHTML = '<div class="text-center text-muted py-4">Nenhuma FAQ cadastrada.</div>';
+    return;
+  }
+  div.innerHTML = faqs.map(f => `
+    <div class="list-group-item bg-dark border-secondary d-flex align-items-start gap-2 mb-1 rounded" data-id="${f._id}">
+      <i class="bi bi-grip-vertical text-muted mt-1 drag-handle" style="cursor:grab"></i>
+      <div class="flex-grow-1">
+        <div class="fw-semibold ${!f.active ? 'text-muted text-decoration-line-through' : ''}">${f.question}</div>
+        <div class="text-muted small text-truncate" style="max-width:600px">${f.answer?.slice(0,100)}...</div>
+      </div>
+      <div class="d-flex gap-1 flex-shrink-0">
+        <button class="btn btn-outline-primary btn-sm" onclick="editarFaq('${f._id}')"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-outline-danger btn-sm" onclick="deletarFaq('${f._id}')"><i class="bi bi-trash"></i></button>
+      </div>
+    </div>
+  `).join('');
+
+  Sortable.create(div, {
+    handle: '.drag-handle',
+    animation: 150,
+    onEnd: async () => {
+      const itens = [...div.querySelectorAll('[data-id]')].map((el, i) => ({ id: el.dataset.id, position: i }));
+      try { await api('PATCH', '/api/faqs/reorder', { itens }); }
+      catch(e) { toast('Erro ao reordenar: ' + e.message, 'danger'); }
+    },
+  });
+}
+
+function editarFaq(id) {
+  const f = faqs.find(x => x._id === id);
+  if (!f) return;
+  const form = document.getElementById('formEditFaq');
+  form.elements['id'].value = f._id;
+  form.elements['question'].value = f.question;
+  form.elements['answer'].value = f.answer;
+  form.elements['active'].checked = f.active;
+  new bootstrap.Modal(document.getElementById('modalEditFaq')).show();
+}
+
+async function deletarFaq(id) {
+  if (!confirm('Deletar esta FAQ?')) return;
+  try { await api('DELETE', `/api/faqs/${id}`); toast('FAQ deletada.', 'warning'); carregarFaqs(); }
+  catch(e) { toast(e.message, 'danger'); }
+}
+
+document.getElementById('formNovaFaq').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  try {
+    await api('POST', '/api/faqs', data);
+    toast('✅ FAQ criada!');
+    bootstrap.Modal.getInstance(document.getElementById('modalNovaFaq')).hide();
+    e.target.reset();
+    carregarFaqs();
+  } catch(err) { toast(err.message, 'danger'); }
+});
+
+document.getElementById('formEditFaq').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  const id = data.id; delete data.id;
+  data.active = e.target.elements['active'].checked;
+  try {
+    await api('PUT', `/api/faqs/${id}`, data);
+    toast('✅ FAQ salva!');
+    bootstrap.Modal.getInstance(document.getElementById('modalEditFaq')).hide();
+    carregarFaqs();
+  } catch(err) { toast(err.message, 'danger'); }
+});
+
+carregarFaqs();
+</script>
